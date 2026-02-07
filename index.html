@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letter Reflex Challenge</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: radial-gradient(circle at top, #1e1e2f, #0b0b12);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    background: rgba(255,255,255,0.08);
+    border-radius: 18px;
+    padding: 25px;
+    width: 340px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0,0,0,0.4);
+}
+
+h1 {
+    margin-bottom: 15px;
+    font-size: 22px;
+}
+
+select, button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+    border: none;
+    font-size: 15px;
+}
+
+button {
+    background: #6a7cff;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #8594ff;
+}
+
+.letter {
+    font-size: 90px;
+    margin: 15px 0;
+    font-weight: bold;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.hidden {
+    display: none;
+}
+
+.end {
+    margin-top: 15px;
+    font-size: 15px;
+    color: #ffd36a;
+}
+
+/* On-screen keyboard */
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 15px;
+}
+
+.key {
+    padding: 10px 0;
+    background: rgba(255,255,255,0.12);
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.key:active {
+    background: #6a7cff;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Letter Reflex Challenge</h1>
+
+    <div id="setup">
+        <select id="wrongLimit">
+            <option value="1">Lose after 1 wrong</option>
+            <option value="3">Lose after 3 wrong</option>
+        </select>
+
+        <select id="timeLimit">
+            <option value="60">1 minute</option>
+            <option value="180">3 minutes</option>
+        </select>
+
+        <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <div id="game" class="hidden">
+        <div class="letter" id="letter">A</div>
+
+        <div class="stats">
+            <div>✔ <span id="right">0</span></div>
+            <div>✖ <span id="wrong">0</span></div>
+            <div>⏱ <span id="time">0</span>s</div>
+        </div>
+
+        <div class="keyboard" id="keyboard"></div>
+
+        <div class="end" id="endMessage"></div>
+    </div>
+</div>
+
+<script>
+let currentLetter = '';
+let right = 0;
+let wrong = 0;
+let maxWrong = 1;
+let timeLeft = 60;
+let timer;
+let gameActive = false;
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function randomLetter() {
+    currentLetter = letters[Math.floor(Math.random() * letters.length)];
+    document.getElementById("letter").textContent = currentLetter;
+}
+
+function startGame() {
+    right = 0;
+    wrong = 0;
+
+    maxWrong = parseInt(document.getElementById("wrongLimit").value);
+    timeLeft = parseInt(document.getElementById("timeLimit").value);
+
+    document.getElementById("right").textContent = right;
+    document.getElementById("wrong").textContent = wrong;
+    document.getElementById("time").textContent = timeLeft;
+    document.getElementById("endMessage").textContent = "";
+
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+
+    buildKeyboard();
+    gameActive = true;
+    randomLetter();
+
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("time").textContent = timeLeft;
+        if (timeLeft <= 0) endGame("Time's up!");
+    }, 1000);
+}
+
+function endGame(message) {
+    clearInterval(timer);
+    gameActive = false;
+    document.getElementById("endMessage").innerHTML =
+        `${message}<br>Right: ${right} | Wrong: ${wrong}<br>Refresh to play again`;
+}
+
+function handleInput(key) {
+    if (!gameActive) return;
+
+    if (key === currentLetter) {
+        right++;
+        document.getElementById("right").textContent = right;
+        randomLetter();
+    } else {
+        wrong++;
+        document.getElementById("wrong").textContent = wrong;
+        if (wrong >= maxWrong) {
+            endGame("You lost!");
+        }
+    }
+}
+
+/* Desktop keyboard */
+document.addEventListener("keydown", (e) => {
+    const key = e.key.toUpperCase();
+    if (/^[A-Z]$/.test(key)) handleInput(key);
+});
+
+/* Mobile / touch keyboard */
+function buildKeyboard() {
+    const keyboard = document.getElementById("keyboard");
+    keyboard.innerHTML = "";
+
+    for (let letter of letters) {
+        const key = document.createElement("div");
+        key.className = "key";
+        key.textContent = letter;
+        key.onclick = () => handleInput(letter);
+        keyboard.appendChild(key);
+    }
+}
+</script>
+
+</body>
+</html>
